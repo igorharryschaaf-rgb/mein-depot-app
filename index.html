@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
+<link rel="manifest" href="./manifest.webmanifest">
+<title>Mein Depot – Binance</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#131e30;--panel2:#1a2940;--text:#edf3fb;--muted:#9aabc2;--line:#263750;--accent:#72d6a0;--blue:#8eb8ff;--warn:#f5c56b}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#101b2c,#0b1220 280px);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:760px;margin:auto;padding:20px 15px 48px}.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}.brand{font-size:13px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}.title{font-size:27px;font-weight:750;margin:3px 0}.pill{border:1px solid #34506d;border-radius:20px;padding:7px 11px;color:var(--accent);font-size:12px}
+.hero{background:linear-gradient(135deg,#1d3552,#17263b);border:1px solid #34506d;border-radius:22px;padding:20px;margin-bottom:15px}.muted{color:var(--muted)}.big{font-size:32px;font-weight:800;letter-spacing:-.04em;margin:4px 0}.sub{font-size:13px;color:#b5c5d9}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:18px}.stat{background:#ffffff0b;border-radius:13px;padding:11px}.stat b{display:block;font-size:16px;margin-top:3px}.stat small{color:var(--muted)}
+.toolbar{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:18px 0 10px}.toolbar h2{font-size:18px;margin:0}.btn{border:1px solid #3b5471;background:#1a2b42;color:var(--text);border-radius:11px;padding:9px 12px;font-weight:600;cursor:pointer}.btn.primary{background:var(--accent);color:#082017;border:0}
+.coin{display:grid;grid-template-columns:1fr auto;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:13px;margin:9px 0}.coinhead{display:flex;align-items:center;gap:9px}.symbol{width:37px;height:37px;border-radius:12px;background:var(--panel2);display:grid;place-items:center;font-weight:800;color:var(--blue)}.name{font-weight:750}.price{font-size:12px;color:var(--muted);margin-top:2px}.value{text-align:right;font-weight:750}.change{font-size:12px;color:var(--muted);font-weight:500;margin-top:3px}.tag{display:inline-block;border-radius:20px;padding:4px 8px;font-size:11px;margin-top:8px;background:#23354b;color:#b8c8dc}.tag.good{background:#163b31;color:#8ce2b5}.tag.warn{background:#493b20;color:#f5d18a}.details{grid-column:1/-1;border-top:1px solid var(--line);padding-top:10px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.detail label{display:block;color:var(--muted);font-size:11px;margin-bottom:4px}.detail input{width:100%;background:#0d1726;border:1px solid #354a63;color:var(--text);border-radius:8px;padding:8px;font-size:14px}.detail strong{font-size:13px}.note{font-size:12px;line-height:1.5;color:var(--muted);background:#111c2c;border:1px solid var(--line);padding:13px;border-radius:13px;margin-top:16px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.footer{text-align:center;color:#71839b;font-size:11px;margin-top:18px}
+@media(max-width:420px){.stats{grid-template-columns:1fr 1fr}.big{font-size:28px}.details{grid-template-columns:1fr 1fr}}
+</style></head>
+<body><main>
+<header class="top"><div><div class="brand">Persönliches Depot</div><div class="title">Binance</div></div><div class="pill">EUR · Entwurf</div></header>
+<section class="hero"><div class="muted">Wert der zehn Coins</div><div class="big" id="total">–</div><div class="sub">Bewertung mit den in der App hinterlegten Kursen</div>
+<div class="stats"><div class="stat"><small>Positionen</small><b>10 Coins</b></div><div class="stat"><small>Nachkaufhinweise</small><b id="buys">–</b></div><div class="stat"><small>Reduzieren</small><b id="sells">–</b></div></div></section>
+<div class="toolbar"><h2>Deine Coins</h2><div class="actions"><button class="btn" id="reset">Zurücksetzen</button><button class="btn primary" id="save">Änderungen speichern</button></div></div>
+<div id="list"></div>
+<div class="note"><b>Wichtig:</b> Dies ist eine vorbereitete Smartphone-Version ohne persönliche Depotdaten. Trage deine Bestände und Zielwerte erst auf deinem eigenen Gerät ein. Änderungen werden nur in diesem Browser auf diesem Gerät gespeichert. Es gibt noch keine Live-Kursversorgung und keine Synchronisierung mit Excel/OneDrive. Die Signale sind Hinweise, keine Kauf- oder Verkaufsaufträge.</div>
+<div class="footer">Mein Depot · privater Prototyp · alle Beträge in Euro</div>
+</main>
+<script>
+const original = [{"coin": "BTC", "target": 0, "qty": 0, "price": 0}, {"coin": "ETH", "target": 0, "qty": 0, "price": 0}, {"coin": "SOL", "target": 0, "qty": 0, "price": 0}, {"coin": "LINK", "target": 0, "qty": 0, "price": 0}, {"coin": "RUNE", "target": 0, "qty": 0, "price": 0}, {"coin": "TAO", "target": 0, "qty": 0, "price": 0}, {"coin": "RENDER", "target": 0, "qty": 0, "price": 0}, {"coin": "NEAR", "target": 0, "qty": 0, "price": 0}, {"coin": "TIA", "target": 0, "qty": 0, "price": 0}, {"coin": "ADA", "target": 0, "qty": 0, "price": 0}];
+let rows = JSON.parse(JSON.stringify(original));
+const euro = n => new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(n);
+const num = n => new Intl.NumberFormat('de-DE',{maximumFractionDigits:8}).format(n);
+function calc(r){
+ const value=r.qty*r.price;
+ const add=Math.min(Math.max(0,value-r.target)*.5,r.target*.5);
+ const dynamic=Math.min(r.target+add,r.target*1.5);
+ const limit=dynamic*1.2;
+ const action=dynamic>0&&value>limit?'REDUZIEREN':dynamic>0&&value<dynamic*.8?'NACHKAUF PRÜFEN':'HALTEN';
+ return {value,add,dynamic,limit,action,amount:action==='REDUZIEREN'?Math.max(0,value-dynamic):action==='NACHKAUF PRÜFEN'?Math.max(0,dynamic-value):0};
+}
+function render(){
+ let total=0,buy=0,sell=0;
+ document.getElementById('list').innerHTML=rows.map((r,i)=>{
+  const c=calc(r);total+=c.value;if(c.action==='NACHKAUF PRÜFEN')buy++;if(c.action==='REDUZIEREN')sell++;
+  const cls=c.action==='REDUZIEREN'?'warn':c.action==='NACHKAUF PRÜFEN'?'good':'';
+  return `<article class="coin">
+   <div><div class="coinhead"><div class="symbol">${r.coin.slice(0,3)}</div><div><div class="name">${r.coin}</div><div class="price">${euro(r.price)} je Coin</div></div></div><span class="tag ${cls}">${c.action}</span></div>
+   <div class="value">${euro(c.value)}<div class="change">${num(r.qty)} Stück</div></div>
+   <div class="details">
+    <div class="detail"><label>Bestand bearbeiten</label><input type="number" step="any" min="0" value="${r.qty}" data-i="${i}" data-k="qty"></div>
+    <div class="detail"><label>Basisziel (€)</label><input type="number" step="0.01" min="0" value="${r.target}" data-i="${i}" data-k="target"></div>
+    <div class="detail"><label>Dynamisches Ziel</label><strong>${euro(c.dynamic)}</strong></div>
+    <div class="detail"><label>Verkaufsgrenze</label><strong>${euro(c.limit)}</strong></div>
+    <div class="detail"><label>Vorschlagsbetrag</label><strong>${euro(c.amount)}</strong></div>
+   </div></article>`;
+ }).join('');
+ document.getElementById('total').textContent=euro(total);
+ document.getElementById('buys').textContent=buy;
+ document.getElementById('sells').textContent=sell;
+ document.querySelectorAll('input[data-i]').forEach(el=>el.addEventListener('change',e=>{
+  const i=+e.target.dataset.i,k=e.target.dataset.k,v=Number(e.target.value);
+  if(Number.isFinite(v)&&v>=0){rows[i][k]=v;render();}
+ }));
+}
+document.getElementById('save').onclick=()=>{try{localStorage.setItem('meinDepotBinance',JSON.stringify(rows));alert('Änderungen wurden in diesem Browser gespeichert.');}catch(e){alert('Speichern ist in diesem Browser nicht verfügbar.');}};
+document.getElementById('reset').onclick=()=>{if(confirm('Alle Änderungen verwerfen und Ausgangswerte laden?')){rows=JSON.parse(JSON.stringify(original));localStorage.removeItem('meinDepotBinance');render();}};
+try{const saved=localStorage.getItem('meinDepotBinance');if(saved)rows=JSON.parse(saved);}catch(e){}
+render();
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+</script></body></html>
