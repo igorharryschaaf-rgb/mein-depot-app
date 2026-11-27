@@ -17,16 +17,19 @@ main{max-width:760px;margin:auto;padding:20px 15px 48px}.top{display:flex;align-
 </style></head>
 <body><main>
 <header class="top"><div><div class="brand">Persönliches Depot</div><div class="title">Binance</div></div><div class="pill">EUR · Entwurf</div></header>
-<section class="hero"><div class="muted">Wert der zehn Coins</div><div class="big" id="total">–</div><div class="sub">Bewertung mit den in der App hinterlegten Kursen</div>
+<section class="hero"><div class="muted">Wert der zehn Coins</div><div class="big" id="total">–</div><div class="sub">Live-Bewertung mit CoinGecko-Kursen in EUR</div>
 <div class="stats"><div class="stat"><small>Positionen</small><b>10 Coins</b></div><div class="stat"><small>Nachkaufhinweise</small><b id="buys">–</b></div><div class="stat"><small>Reduzieren</small><b id="sells">–</b></div></div></section>
-<div class="toolbar"><h2>Deine Coins</h2><div class="actions"><button class="btn" id="reset">Zurücksetzen</button><button class="btn primary" id="save">Änderungen speichern</button></div></div>
+<div class="toolbar"><h2>Deine Coins</h2><div class="actions"><button class="btn primary" id="refresh">Kurse aktualisieren</button><button class="btn" id="save">Speichern</button></div></div>
+<div id="priceStatus" class="muted" style="font-size:12px;margin:0 0 10px 2px">Kurse werden beim Öffnen geladen …</div>
 <div id="list"></div>
-<div class="note"><b>Wichtig:</b> Dies ist eine vorbereitete Smartphone-Version ohne persönliche Depotdaten. Trage deine Bestände und Zielwerte erst auf deinem eigenen Gerät ein. Änderungen werden nur in diesem Browser auf diesem Gerät gespeichert. Es gibt noch keine Live-Kursversorgung und keine Synchronisierung mit Excel/OneDrive. Die Signale sind Hinweise, keine Kauf- oder Verkaufsaufträge.</div>
-<div class="footer">Mein Depot · privater Prototyp · alle Beträge in Euro</div>
+<div class="note"><b>Wichtig:</b> Die Kurse werden direkt von CoinGecko abgerufen und in EUR angezeigt. Aktualisierung beim Öffnen, auf Knopfdruck und etwa alle 15 Minuten, sofern die App geöffnet ist. Bestände und Basisziele werden nur lokal in diesem Browser auf diesem Gerät gespeichert. Keine Synchronisierung mit Excel/OneDrive. Die Signale sind Hinweise, keine Kauf- oder Verkaufsaufträge.</div>
+<div class="footer">Kursdaten: CoinGecko · Mein Depot · alle Beträge in Euro</div>
 </main>
 <script>
-const original = [{"coin": "BTC", "target": 0, "qty": 0, "price": 0}, {"coin": "ETH", "target": 0, "qty": 0, "price": 0}, {"coin": "SOL", "target": 0, "qty": 0, "price": 0}, {"coin": "LINK", "target": 0, "qty": 0, "price": 0}, {"coin": "RUNE", "target": 0, "qty": 0, "price": 0}, {"coin": "TAO", "target": 0, "qty": 0, "price": 0}, {"coin": "RENDER", "target": 0, "qty": 0, "price": 0}, {"coin": "NEAR", "target": 0, "qty": 0, "price": 0}, {"coin": "TIA", "target": 0, "qty": 0, "price": 0}, {"coin": "ADA", "target": 0, "qty": 0, "price": 0}];
+const original = [{"coin": "BTC", "id": "bitcoin", "target": 0, "qty": 0, "price": 0}, {"coin": "ETH", "id": "ethereum", "target": 0, "qty": 0, "price": 0}, {"coin": "SOL", "id": "solana", "target": 0, "qty": 0, "price": 0}, {"coin": "LINK", "id": "chainlink", "target": 0, "qty": 0, "price": 0}, {"coin": "RUNE", "id": "thorchain", "target": 0, "qty": 0, "price": 0}, {"coin": "TAO", "id": "bittensor", "target": 0, "qty": 0, "price": 0}, {"coin": "RENDER", "id": "render-token", "target": 0, "qty": 0, "price": 0}, {"coin": "NEAR", "id": "near", "target": 0, "qty": 0, "price": 0}, {"coin": "TIA", "id": "celestia", "target": 0, "qty": 0, "price": 0}, {"coin": "ADA", "id": "cardano", "target": 0, "qty": 0, "price": 0}];
 let rows = JSON.parse(JSON.stringify(original));
+let lastUpdated = null;
+let isRefreshing = false;
 const euro = n => new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(n);
 const num = n => new Intl.NumberFormat('de-DE',{maximumFractionDigits:8}).format(n);
 function calc(r){
@@ -36,6 +39,39 @@ function calc(r){
  const limit=dynamic*1.2;
  const action=dynamic>0&&value>limit?'REDUZIEREN':dynamic>0&&value<dynamic*.8?'NACHKAUF PRÜFEN':'HALTEN';
  return {value,add,dynamic,limit,action,amount:action==='REDUZIEREN'?Math.max(0,value-dynamic):action==='NACHKAUF PRÜFEN'?Math.max(0,dynamic-value):0};
+}
+function setStatus(message, bad=false){
+ const el=document.getElementById('priceStatus');
+ el.textContent=message;
+ el.style.color=bad?'#f5c56b':'#9aabc2';
+}
+function formatTime(d){return new Intl.DateTimeFormat('de-DE',{dateStyle:'short',timeStyle:'medium'}).format(d);}
+async function refreshPrices(){
+ if(isRefreshing)return;
+ isRefreshing=true;
+ const button=document.getElementById('refresh');
+ button.disabled=true; button.textContent='Lade Kurse …';
+ setStatus('Verbindung zu CoinGecko wird hergestellt …');
+ try{
+  const ids=rows.map(r=>r.id).join(',');
+  const url='https://api.coingecko.com/api/v3/simple/price?ids='+encodeURIComponent(ids)+'&vs_currencies=eur&include_last_updated_at=true';
+  const response=await fetch(url,{cache:'no-store'});
+  if(!response.ok) throw new Error(response.status===429?'Zu viele Anfragen. Bitte später erneut versuchen.':'Kursdienst antwortet mit HTTP '+response.status+'.');
+  const data=await response.json();
+  let received=0;
+  rows.forEach(r=>{
+   const item=data[r.id];
+   if(item && Number.isFinite(Number(item.eur))){r.price=Number(item.eur);received++;}
+  });
+  if(received!==rows.length) throw new Error('Nur '+received+' von '+rows.length+' Kursen erhalten. Die fehlenden Kurse bitte prüfen.');
+  lastUpdated=new Date();
+  render();
+  setStatus('Alle 10 Kurse aktualisiert · '+formatTime(lastUpdated));
+ }catch(err){
+  setStatus('Aktualisierung nicht möglich: '+err.message+' Vorhandene Werte bleiben erhalten.',true);
+ }finally{
+  isRefreshing=false;button.disabled=false;button.textContent='Kurse aktualisieren';
+ }
 }
 function render(){
  let total=0,buy=0,sell=0;
@@ -62,9 +98,11 @@ function render(){
  }));
 }
 document.getElementById('save').onclick=()=>{try{localStorage.setItem('meinDepotBinance',JSON.stringify(rows));alert('Änderungen wurden in diesem Browser gespeichert.');}catch(e){alert('Speichern ist in diesem Browser nicht verfügbar.');}};
-document.getElementById('reset').onclick=()=>{if(confirm('Alle Änderungen verwerfen und Ausgangswerte laden?')){rows=JSON.parse(JSON.stringify(original));localStorage.removeItem('meinDepotBinance');render();}};
-try{const saved=localStorage.getItem('meinDepotBinance');if(saved)rows=JSON.parse(saved);}catch(e){}
+document.getElementById('refresh').onclick=refreshPrices;
+try{const saved=localStorage.getItem('meinDepotBinance');if(saved){const old=JSON.parse(saved);rows=original.map(base=>{const found=old.find(x=>x.coin===base.coin);return found?{...base,...found,id:base.id}:base;});}}catch(e){}
 render();
+refreshPrices();
+setInterval(()=>{if(document.visibilityState==='visible')refreshPrices();},15*60*1000);
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
