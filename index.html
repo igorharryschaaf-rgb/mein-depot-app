@@ -19,14 +19,14 @@ main{max-width:760px;margin:auto;padding:20px 15px 48px}.top{display:flex;align-
 <header class="top"><div><div class="brand">Persönliches Depot</div><div class="title">Binance</div></div><div class="pill">EUR · Entwurf</div></header>
 <section class="hero"><div class="muted">Wert der zehn Coins</div><div class="big" id="total">–</div><div class="sub">Live-Bewertung mit CoinGecko-Kursen in EUR</div>
 <div class="stats"><div class="stat"><small>Positionen</small><b>10 Coins</b></div><div class="stat"><small>Nachkaufhinweise</small><b id="buys">–</b></div><div class="stat"><small>Reduzieren</small><b id="sells">–</b></div></div></section>
-<div class="toolbar"><h2>Deine Coins</h2><div class="actions"><button class="btn primary" id="refresh">Kurse aktualisieren</button><span id="saveStatus" class="muted" style="font-size:12px">Automatisches Speichern aktiv</span></div></div>
+<div class="toolbar"><h2>Deine Coins</h2><div class="actions"><button class="btn" id="importData">Bestände importieren</button><input id="importFile" type="file" accept=".json,application/json" hidden><button class="btn primary" id="refresh">Kurse aktualisieren</button><span id="saveStatus" class="muted" style="font-size:12px">Automatisches Speichern aktiv</span></div></div>
 <div id="priceStatus" class="muted" style="font-size:12px;margin:0 0 10px 2px">Kurse werden beim Öffnen geladen …</div>
 <div id="list"></div>
-<div class="note"><b>Deine Binance-Ziellogik:</b> Dynamisches Ziel = Basisziel plus 50 % des positiven Überschusses des aktuellen Coin-Wertes über das Basisziel. Das dynamische Ziel ist auf maximal 150 % des Basisziels begrenzt. Unter 80 % des dynamischen Ziels erscheint „NACHKAUF PRÜFEN“, ab 120 % erscheint „REDUZIEREN“, dazwischen „HALTEN“. Der Vorschlagsbetrag zeigt die rechnerische Abweichung zum dynamischen Ziel. Es werden keine Käufe oder Verkäufe ausgeführt.<br><br><b>Wichtig:</b> Die Kurse werden direkt von CoinGecko abgerufen und in EUR angezeigt. Aktualisierung beim Öffnen, auf Knopfdruck und etwa alle 15 Minuten, sofern die App geöffnet ist. Bestände und Basisziele werden nur lokal in diesem Browser auf diesem Gerät gespeichert. Keine Synchronisierung mit Excel/OneDrive.</div>
+<div class="note"><b>Deine Binance-Ziellogik:</b> Dynamisches Ziel = Basisziel plus 50 % des positiven Überschusses des aktuellen Coin-Wertes über das Basisziel. Das dynamische Ziel ist auf maximal 150 % des Basisziels begrenzt. Unter 80 % des dynamischen Ziels erscheint „NACHKAUF PRÜFEN“, ab 120 % erscheint „REDUZIEREN“, dazwischen „HALTEN“. Der Vorschlagsbetrag zeigt die rechnerische Abweichung zum dynamischen Ziel. Es werden keine Käufe oder Verkäufe ausgeführt.<br><br><b>Wichtig:</b> Die Kurse werden direkt von CoinGecko abgerufen und in EUR angezeigt. Aktualisierung beim Öffnen, auf Knopfdruck und etwa alle 15 Minuten, sofern die App geöffnet ist. Bestände und Basisziele werden aus einer separaten persönlichen JSON-Datei importiert und nur lokal in diesem Browser auf diesem Gerät gespeichert. Die persönliche Datei wird nicht auf GitHub hochgeladen. Keine Synchronisierung mit Excel/OneDrive.</div>
 <div class="footer">Kursdaten: CoinGecko · Mein Depot · alle Beträge in Euro</div>
 </main>
 <script>
-const original = [{"coin": "BTC", "id": "bitcoin", "target": 0, "qty": 0, "price": 0}, {"coin": "ETH", "id": "ethereum", "target": 0, "qty": 0, "price": 0}, {"coin": "SOL", "id": "solana", "target": 0, "qty": 0, "price": 0}, {"coin": "LINK", "id": "chainlink", "target": 0, "qty": 0, "price": 0}, {"coin": "RUNE", "id": "thorchain", "target": 0, "qty": 0, "price": 0}, {"coin": "TAO", "id": "bittensor", "target": 0, "qty": 0, "price": 0}, {"coin": "RENDER", "id": "render-token", "target": 0, "qty": 0, "price": 0}, {"coin": "NEAR", "id": "near", "target": 0, "qty": 0, "price": 0}, {"coin": "TIA", "id": "celestia", "target": 0, "qty": 0, "price": 0}, {"coin": "ADA", "id": "cardano", "target": 0, "qty": 0, "price": 0}];
+const original = [{"coin": "BTC", "id": "bitcoin", "target": 10000, "qty": 0.17189552, "price": 0}, {"coin": "ETH", "id": "ethereum", "target": 3000, "qty": 1.41583722, "price": 0}, {"coin": "SOL", "id": "solana", "target": 2000, "qty": 21.62334501, "price": 0}, {"coin": "LINK", "id": "chainlink", "target": 1500, "qty": 117.26156885, "price": 0}, {"coin": "RUNE", "id": "thorchain", "target": 1000, "qty": 1188.06019393, "price": 0}, {"coin": "TAO", "id": "bittensor", "target": 1000, "qty": 8.00351017, "price": 0}, {"coin": "RENDER", "id": "render-token", "target": 1000, "qty": 792.37214735, "price": 0}, {"coin": "NEAR", "id": "near", "target": 700, "qty": 646.25708476, "price": 0}, {"coin": "TIA", "id": "celestia", "target": 600, "qty": 1723.06019393, "price": 0}, {"coin": "ADA", "id": "cardano", "target": 600, "qty": 3029.45014355, "price": 0}];
 let rows = JSON.parse(JSON.stringify(original));
 let lastUpdated = null;
 let isRefreshing = false;
@@ -114,12 +114,37 @@ function saveRows(){
   return false;
  }
 }
+document.getElementById('importData').onclick=()=>document.getElementById('importFile').click();
+document.getElementById('importFile').addEventListener('change',async event=>{
+ const file=event.target.files && event.target.files[0];
+ if(!file)return;
+ try{
+  const imported=JSON.parse(await file.text());
+  if(!Array.isArray(imported.positions))throw new Error('Die Datei enthält keine gültige Bestandsliste.');
+  const next=original.map(base=>{
+   const item=imported.positions.find(x=>x.coin===base.coin);
+   if(!item || !Number.isFinite(Number(item.qty)) || !Number.isFinite(Number(item.target)))throw new Error('Daten für '+base.coin+' fehlen oder sind ungültig.');
+   return {...base,qty:Number(item.qty),target:Number(item.target)};
+  });
+  rows=next; saveRows(); render();
+  setStatus('Excel-Bestände erfolgreich übernommen. Kurse werden aktualisiert …');
+  refreshPrices();
+ }catch(err){setStatus('Import fehlgeschlagen: '+err.message,true);}
+ finally{event.target.value='';}
+});
 document.getElementById('refresh').onclick=refreshPrices;
+const DATA_VERSION='excel-bestand-2026-11-26';
 try{
  const saved=localStorage.getItem('meinDepotBinance');
- if(saved){
+ const savedVersion=localStorage.getItem('meinDepotBinanceSeedVersion');
+ if(saved && savedVersion===DATA_VERSION){
   const old=JSON.parse(saved);
   rows=original.map(base=>{const found=old.find(x=>x.coin===base.coin);return found?{...base,...found,id:base.id}:base;});
+ }else{
+  // Einmalige Übernahme der bestätigten Excel-Bestände; alte Testwerte werden ersetzt.
+  rows=JSON.parse(JSON.stringify(original));
+  localStorage.setItem('meinDepotBinanceSeedVersion',DATA_VERSION);
+  saveRows();
  }
 }catch(e){}
 render();
