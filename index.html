@@ -22,7 +22,7 @@ main{max-width:760px;margin:auto;padding:20px 15px 48px}.top{display:flex;align-
 <div class="toolbar"><h2>Deine Coins</h2><div class="actions"><button class="btn primary" id="refresh">Kurse aktualisieren</button><span id="saveStatus" class="muted" style="font-size:12px">Automatisches Speichern aktiv</span></div></div>
 <div id="priceStatus" class="muted" style="font-size:12px;margin:0 0 10px 2px">Kurse werden beim Öffnen geladen …</div>
 <div id="list"></div>
-<div class="note"><b>Wichtig:</b> Die Kurse werden direkt von CoinGecko abgerufen und in EUR angezeigt. Aktualisierung beim Öffnen, auf Knopfdruck und etwa alle 15 Minuten, sofern die App geöffnet ist. Bestände und Basisziele werden nur lokal in diesem Browser auf diesem Gerät gespeichert. Keine Synchronisierung mit Excel/OneDrive. Die Signale sind Hinweise, keine Kauf- oder Verkaufsaufträge.</div>
+<div class="note"><b>Deine Binance-Ziellogik:</b> Dynamisches Ziel = Basisziel plus 50 % des positiven Überschusses des aktuellen Coin-Wertes über das Basisziel. Das dynamische Ziel ist auf maximal 150 % des Basisziels begrenzt. Unter 80 % des dynamischen Ziels erscheint „NACHKAUF PRÜFEN“, ab 120 % erscheint „REDUZIEREN“, dazwischen „HALTEN“. Der Vorschlagsbetrag zeigt die rechnerische Abweichung zum dynamischen Ziel. Es werden keine Käufe oder Verkäufe ausgeführt.<br><br><b>Wichtig:</b> Die Kurse werden direkt von CoinGecko abgerufen und in EUR angezeigt. Aktualisierung beim Öffnen, auf Knopfdruck und etwa alle 15 Minuten, sofern die App geöffnet ist. Bestände und Basisziele werden nur lokal in diesem Browser auf diesem Gerät gespeichert. Keine Synchronisierung mit Excel/OneDrive.</div>
 <div class="footer">Kursdaten: CoinGecko · Mein Depot · alle Beträge in Euro</div>
 </main>
 <script>
@@ -37,8 +37,9 @@ function calc(r){
  const add=Math.min(Math.max(0,value-r.target)*.5,r.target*.5);
  const dynamic=Math.min(r.target+add,r.target*1.5);
  const limit=dynamic*1.2;
- const action=dynamic>0&&value>limit?'REDUZIEREN':dynamic>0&&value<dynamic*.8?'NACHKAUF PRÜFEN':'HALTEN';
- return {value,add,dynamic,limit,action,amount:action==='REDUZIEREN'?Math.max(0,value-dynamic):action==='NACHKAUF PRÜFEN'?Math.max(0,dynamic-value):0};
+ const buyLimit=dynamic*.8;
+ const action=dynamic>0&&value>=limit?'REDUZIEREN':dynamic>0&&value<buyLimit?'NACHKAUF PRÜFEN':'HALTEN';
+ return {value,add,dynamic,limit,buyLimit,action,amount:action==='REDUZIEREN'?Math.max(0,value-dynamic):action==='NACHKAUF PRÜFEN'?Math.max(0,dynamic-value):0};
 }
 function setStatus(message, bad=false){
  const el=document.getElementById('priceStatus');
@@ -85,7 +86,8 @@ function render(){
     <div class="detail"><label>Bestand bearbeiten</label><input type="number" step="any" min="0" value="${r.qty}" data-i="${i}" data-k="qty"></div>
     <div class="detail"><label>Basisziel (€)</label><input type="number" step="0.01" min="0" value="${r.target}" data-i="${i}" data-k="target"></div>
     <div class="detail"><label>Dynamisches Ziel</label><strong>${euro(c.dynamic)}</strong></div>
-    <div class="detail"><label>Verkaufsgrenze</label><strong>${euro(c.limit)}</strong></div>
+    <div class="detail"><label>Kaufprüfgrenze (80 %)</label><strong>${euro(c.buyLimit)}</strong></div>
+    <div class="detail"><label>Verkaufsgrenze (120 %)</label><strong>${euro(c.limit)}</strong></div>
     <div class="detail"><label>Vorschlagsbetrag</label><strong>${euro(c.amount)}</strong></div>
    </div></article>`;
  }).join('');
