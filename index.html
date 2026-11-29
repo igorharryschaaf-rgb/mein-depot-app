@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#101827">
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <link rel="manifest" href="./manifest.webmanifest">
 <title>Mein Depot – Binance</title>
 <style>
@@ -19,10 +20,10 @@ main{max-width:760px;margin:auto;padding:20px 15px 48px}.top{display:flex;align-
 <header class="top"><div><div class="brand">Persönliches Depot</div><div class="title">Binance</div></div><div class="pill">EUR · Entwurf</div></header>
 <section class="hero"><div class="muted">Wert der zehn Coins</div><div class="big" id="total">–</div><div class="sub">Live-Bewertung mit CoinGecko-Kursen in EUR</div>
 <div class="stats"><div class="stat"><small>Positionen</small><b>10 Coins</b></div><div class="stat"><small>Nachkaufhinweise</small><b id="buys">–</b></div><div class="stat"><small>Reduzieren</small><b id="sells">–</b></div></div></section>
-<div class="toolbar"><h2>Deine Coins</h2><div class="actions"><button class="btn" id="importData">Bestände importieren</button><input id="importFile" type="file" accept=".json,application/json" hidden><button class="btn primary" id="refresh">Kurse aktualisieren</button><span id="saveStatus" class="muted" style="font-size:12px">Automatisches Speichern aktiv</span></div></div>
+<div class="toolbar"><h2>Deine Coins</h2><div class="actions"><button class="btn" id="importData">Excel / JSON importieren</button><input id="importFile" type="file" accept=".xlsm,.xlsx,.json,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/json" hidden><button class="btn primary" id="refresh">Kurse aktualisieren</button><span id="saveStatus" class="muted" style="font-size:12px">Automatisches Speichern aktiv</span></div></div>
 <div id="priceStatus" class="muted" style="font-size:12px;margin:0 0 10px 2px">Kurse werden beim Öffnen geladen …</div>
 <div id="list"></div>
-<div class="note"><b>Deine Binance-Ziellogik:</b> Dynamisches Ziel = Basisziel plus 50 % des positiven Überschusses des aktuellen Coin-Wertes über das Basisziel. Das dynamische Ziel ist auf maximal 150 % des Basisziels begrenzt. Unter 80 % des dynamischen Ziels erscheint „NACHKAUF PRÜFEN“, ab 120 % erscheint „REDUZIEREN“, dazwischen „HALTEN“. Der Vorschlagsbetrag zeigt die rechnerische Abweichung zum dynamischen Ziel. Es werden keine Käufe oder Verkäufe ausgeführt.<br><br><b>Wichtig:</b> Die Kurse werden direkt von CoinGecko abgerufen und in EUR angezeigt. Aktualisierung beim Öffnen, auf Knopfdruck und etwa alle 15 Minuten, sofern die App geöffnet ist. Bestände und Basisziele werden aus einer separaten persönlichen JSON-Datei importiert und nur lokal in diesem Browser auf diesem Gerät gespeichert. Die persönliche Datei wird nicht auf GitHub hochgeladen. Keine Synchronisierung mit Excel/OneDrive.</div>
+<div class="note"><b>Deine Binance-Ziellogik:</b> Dynamisches Ziel = Basisziel plus 50 % des positiven Überschusses des aktuellen Coin-Wertes über das Basisziel. Das dynamische Ziel ist auf maximal 150 % des Basisziels begrenzt. Unter 80 % des dynamischen Ziels erscheint „NACHKAUF PRÜFEN“, ab 120 % erscheint „REDUZIEREN“, dazwischen „HALTEN“. Der Vorschlagsbetrag zeigt die rechnerische Abweichung zum dynamischen Ziel. Es werden keine Käufe oder Verkäufe ausgeführt.<br><br><b>Wichtig:</b> Die Kurse werden direkt von CoinGecko abgerufen und in EUR angezeigt. Aktualisierung beim Öffnen, auf Knopfdruck und etwa alle 15 Minuten, sofern die App geöffnet ist. Bestände und Basisziele können direkt aus deiner Excel-Datei (Tabellenblatt „Depot“) oder aus einer persönlichen JSON-Datei importiert werden. Die Daten werden nur lokal in diesem Browser auf diesem Gerät gespeichert. Die persönliche Datei wird nicht auf GitHub hochgeladen. Keine automatische Synchronisierung mit Excel/OneDrive.</div>
 <div class="footer">Kursdaten: CoinGecko · Mein Depot · alle Beträge in Euro</div>
 </main>
 <script>
@@ -119,15 +120,34 @@ document.getElementById('importFile').addEventListener('change',async event=>{
  const file=event.target.files && event.target.files[0];
  if(!file)return;
  try{
-  const imported=JSON.parse(await file.text());
-  if(!Array.isArray(imported.positions))throw new Error('Die Datei enthält keine gültige Bestandsliste.');
-  const next=original.map(base=>{
-   const item=imported.positions.find(x=>x.coin===base.coin);
-   if(!item || !Number.isFinite(Number(item.qty)) || !Number.isFinite(Number(item.target)))throw new Error('Daten für '+base.coin+' fehlen oder sind ungültig.');
-   return {...base,qty:Number(item.qty),target:Number(item.target)};
-  });
+  let next;
+  const lowerName=file.name.toLowerCase();
+  if(lowerName.endsWith('.xlsm')||lowerName.endsWith('.xlsx')){
+   if(typeof XLSX==='undefined')throw new Error('Der Excel-Leser konnte nicht geladen werden. Bitte Internetverbindung prüfen.');
+   const bytes=await file.arrayBuffer();
+   const book=XLSX.read(bytes,{type:'array',cellDates:false});
+   const sheet=book.Sheets['Depot'];
+   if(!sheet)throw new Error('Das Tabellenblatt „Depot“ wurde nicht gefunden.');
+   const matrix=XLSX.utils.sheet_to_json(sheet,{header:1,raw:true,defval:null});
+   next=original.map((base,index)=>{
+    const line=matrix[index+2]||[];
+    const coin=String(line[1]??'').trim().toUpperCase();
+    const target=Number(line[2]);
+    const qty=Number(line[14]);
+    if(coin!==base.coin||!Number.isFinite(target)||!Number.isFinite(qty)||target<0||qty<0)throw new Error('Prüfung fehlgeschlagen bei Zeile '+(index+3)+'. Erwartet wird '+base.coin+' in Spalte B, Bestand in O und Basisziel in C.');
+    return {...base,qty,target};
+   });
+  }else{
+   const imported=JSON.parse(await file.text());
+   if(!Array.isArray(imported.positions))throw new Error('Die JSON-Datei enthält keine gültige Bestandsliste.');
+   next=original.map(base=>{
+    const item=imported.positions.find(x=>x.coin===base.coin);
+    if(!item || !Number.isFinite(Number(item.qty)) || !Number.isFinite(Number(item.target)))throw new Error('Daten für '+base.coin+' fehlen oder sind ungültig.');
+    return {...base,qty:Number(item.qty),target:Number(item.target)};
+   });
+  }
   rows=next; saveRows(); render();
-  setStatus('Excel-Bestände erfolgreich übernommen. Kurse werden aktualisiert …');
+  setStatus('Bestände und Basisziele erfolgreich übernommen. Kurse werden aktualisiert …');
   refreshPrices();
  }catch(err){setStatus('Import fehlgeschlagen: '+err.message,true);}
  finally{event.target.value='';}
