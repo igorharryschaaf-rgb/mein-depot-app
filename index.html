@@ -19,9 +19,22 @@ main{max-width:760px;margin:auto;padding:20px 15px 48px}.top{display:flex;align-
 </style></head>
 <body><main>
 <header class="top"><div><div class="brand">Persönliches Depot</div><div class="title">Binance</div></div><button class="currencyBtn" id="currencyToggle" type="button">USD · wechseln zu EUR</button></header>
-<section class="hero"><div class="muted">Wert der zehn Coins</div><div class="big" id="total">–</div><div class="sub" id="heroSub">Live-Bewertung mit CoinGecko-Kursen in USD</div>
-<div class="stats"><div class="stat"><small>Positionen</small><b>10 Coins</b></div><div class="stat"><small>Nachkaufhinweise</small><b id="buys">–</b></div><div class="stat"><small>Reduzieren</small><b id="sells">–</b></div></div></section>
+<section class="hero"><div class="muted">Gesamtwert deines Depots</div><div class="big" id="total">–</div><div class="sub" id="heroSub">Live-Bewertung mit CoinGecko-Kursen in USD</div>
+<div class="stats"><div class="stat"><small>Positionen</small><b id="positionCount">–</b></div><div class="stat"><small>Nachkaufhinweise</small><b id="buys">–</b></div><div class="stat"><small>Reduzieren</small><b id="sells">–</b></div></div></section>
 <div class="toolbar"><h2>Deine Coins</h2><div class="actions"><button class="btn" id="importData">Excel / JSON importieren</button><input id="importFile" type="file" accept=".xlsm,.xlsx,.json,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/json" hidden><button class="btn primary" id="refresh">Kurse aktualisieren</button><span id="saveStatus" class="muted" style="font-size:12px">Automatisches Speichern aktiv</span></div></div>
+<section class="note" style="margin:10px 0">
+ <b>Coin hinzufügen</b>
+ <div class="actions" style="margin-top:9px">
+  <input id="newCoin" placeholder="Kürzel, z. B. DOGE" style="min-width:110px;flex:1;background:#0d1726;border:1px solid #354a63;color:var(--text);border-radius:8px;padding:9px">
+  <input id="newId" placeholder="CoinGecko-ID, z. B. dogecoin" style="min-width:150px;flex:2;background:#0d1726;border:1px solid #354a63;color:var(--text);border-radius:8px;padding:9px">
+ </div>
+ <div class="actions" style="margin-top:8px">
+  <input id="newQty" type="number" min="0" step="any" placeholder="Bestand" style="min-width:110px;flex:1;background:#0d1726;border:1px solid #354a63;color:var(--text);border-radius:8px;padding:9px">
+  <input id="newTarget" type="number" min="0" step="0.01" placeholder="Basisziel in EUR" style="min-width:150px;flex:1;background:#0d1726;border:1px solid #354a63;color:var(--text);border-radius:8px;padding:9px">
+  <button class="btn primary" id="addCoin" type="button">Coin hinzufügen</button>
+ </div>
+ <div class="muted" style="font-size:11px;margin-top:7px">Die CoinGecko-ID findest du auf der CoinGecko-Seite des jeweiligen Coins. Das Basisziel wird intern in EUR gespeichert.</div>
+</section>
 <div id="priceStatus" class="muted" style="font-size:12px;margin:0 0 10px 2px">Kurse werden beim Öffnen geladen …</div>
 <div id="list"></div>
 <div class="note"><b>Deine Binance-Ziellogik:</b> Dynamisches Ziel = Basisziel plus 50 % des positiven Überschusses des aktuellen Coin-Wertes über das Basisziel. Das dynamische Ziel ist auf maximal 150 % des Basisziels begrenzt. Unter 80 % des dynamischen Ziels erscheint „NACHKAUF PRÜFEN“, ab 120 % erscheint „REDUZIEREN“, dazwischen „HALTEN“. Der Vorschlagsbetrag zeigt die rechnerische Abweichung zum dynamischen Ziel. Es werden keine Käufe oder Verkäufe ausgeführt.<br><br><b>Wichtig:</b> CoinGecko liefert die Kurse in USD und EUR. Der Wechselkurs wird aus dem BTC-Kursverhältnis USD/EUR abgeleitet. Basisziele bleiben intern in EUR gespeichert und werden für die Anzeige umgerechnet. Aktualisierung beim Öffnen, auf Knopfdruck und etwa alle 15 Minuten, sofern die App geöffnet ist. Bestände und Basisziele können aus deiner Excel-Datei (Tabellenblatt „Depot“) oder einer persönlichen JSON-Datei importiert werden. Die Daten werden nur lokal in diesem Browser auf diesem Gerät gespeichert. Keine automatische Synchronisierung mit Excel/OneDrive.</div>
@@ -62,7 +75,7 @@ async function refreshPrices(){
   if(received!==rows.length)throw new Error('Nur '+received+' von '+rows.length+' Kursen erhalten. Die fehlenden Kurse bitte prüfen.');
   const btc=data.bitcoin;if(!btc||!btc.eur||!btc.usd)throw new Error('Der USD/EUR-Wechselkurs konnte nicht ermittelt werden.');
   usdPerEur=Number(btc.usd)/Number(btc.eur);
-  lastUpdated=new Date();render();setStatus('Alle 10 Kurse aktualisiert · Wechselkurs 1 EUR = '+num(usdPerEur)+' USD · '+formatTime(lastUpdated));
+  lastUpdated=new Date();render();setStatus('Alle '+received+' Kurse aktualisiert · Wechselkurs 1 EUR = '+num(usdPerEur)+' USD · '+formatTime(lastUpdated));
  }catch(err){setStatus('Aktualisierung nicht möglich: '+err.message+' Vorhandene Werte bleiben erhalten.',true);}
  finally{isRefreshing=false;button.disabled=false;button.textContent='Kurse aktualisieren';}
 }
@@ -75,7 +88,7 @@ function render(){
   const priceText=c.price===null?'Kurs noch nicht geladen':money(c.price)+' je Coin';
   return `<article class="coin">
    <div><div class="coinhead"><div class="symbol">${r.coin.slice(0,3)}</div><div><div class="name">${r.coin}</div><div class="price">${priceText}</div></div></div><span class="tag ${cls}">${c.action}</span></div>
-   <div class="value">${c.price===null?'–':money(c.value)}<div class="change">${num(r.qty)} Stück</div></div>
+   <div class="value">${c.price===null?'–':money(c.value)}<div class="change">${num(r.qty)} Stück</div><button class="btn removeCoin" data-remove="${i}" type="button" style="margin-top:7px;padding:5px 8px;font-size:11px">Entfernen</button></div>
    <div class="details">
     <div class="detail"><label>Bestand bearbeiten</label><input type="number" step="any" min="0" value="${r.qty}" data-i="${i}" data-k="qty"></div>
     <div class="detail"><label>Basisziel (${currency})</label><input type="number" step="0.01" min="0" value="${targetInView(r).toFixed(2)}" data-i="${i}" data-k="target"></div>
@@ -86,6 +99,7 @@ function render(){
    </div></article>`;
  }).join('');
  document.getElementById('total').textContent=allPrices?money(total):'Kurse werden geladen …';
+ document.getElementById('positionCount').textContent=rows.length+' Coins';
  document.getElementById('buys').textContent=buy;document.getElementById('sells').textContent=sell;
  document.querySelectorAll('input[data-i]').forEach(el=>el.addEventListener('change',e=>{
   const i=+e.target.dataset.i,k=e.target.dataset.k,v=Number(e.target.value);
@@ -94,6 +108,11 @@ function render(){
    else rows[i].qty=v;
    saveRows();render();
   }
+ }));
+ document.querySelectorAll('button[data-remove]').forEach(button=>button.addEventListener('click',()=>{
+  const index=Number(button.dataset.remove),coin=rows[index];if(!coin)return;
+  if(!confirm(coin.coin+' wirklich aus dem Depot entfernen?'))return;
+  rows.splice(index,1);saveRows();render();setStatus(coin.coin+' wurde aus dem Depot entfernt.');
  }));
 }
 function saveRows(){
@@ -105,6 +124,18 @@ document.getElementById('currencyToggle').addEventListener('click',()=>{
  currency=currency==='USD'?'EUR':'USD';
  try{localStorage.setItem('meinDepotCurrency',currency);}catch(e){}
  updateCurrencyButton();render();
+});
+document.getElementById('addCoin').addEventListener('click',()=>{
+ const coin=document.getElementById('newCoin').value.trim().toUpperCase();
+ const id=document.getElementById('newId').value.trim().toLowerCase();
+ const qty=Number(document.getElementById('newQty').value),target=Number(document.getElementById('newTarget').value);
+ if(!/^[A-Z0-9]{2,12}$/.test(coin)){setStatus('Bitte ein gültiges Coin-Kürzel eingeben.',true);return;}
+ if(!/^[a-z0-9-]+$/.test(id)){setStatus('Bitte eine gültige CoinGecko-ID eingeben.',true);return;}
+ if(rows.some(r=>r.coin===coin||r.id===id)){setStatus('Dieser Coin ist bereits im Depot.',true);return;}
+ if(!Number.isFinite(qty)||qty<0||!Number.isFinite(target)||target<0){setStatus('Bitte Bestand und Basisziel als gültige Zahlen eingeben.',true);return;}
+ rows.push({coin,id,qty,target,price:0,priceEUR:null,priceUSD:null});saveRows();render();
+ ['newCoin','newId','newQty','newTarget'].forEach(id=>document.getElementById(id).value='');
+ setStatus(coin+' wurde hinzugefügt. Kurse werden geladen …');refreshPrices();
 });
 document.getElementById('importData').onclick=()=>document.getElementById('importFile').click();
 document.getElementById('importFile').addEventListener('change',async event=>{
@@ -130,7 +161,7 @@ try{
  const saved=localStorage.getItem('meinDepotBinance'),savedVersion=localStorage.getItem('meinDepotBinanceSeedVersion');
  const savedCurrency=localStorage.getItem('meinDepotCurrency');if(savedCurrency==='EUR'||savedCurrency==='USD')currency=savedCurrency;
  if(saved&&savedVersion===DATA_VERSION){
-  const old=JSON.parse(saved);rows=original.map(base=>{const found=old.find(x=>x.coin===base.coin);return found?{...base,...found,id:base.id}:base;});
+  const old=JSON.parse(saved);rows=old.map(item=>{const base=original.find(x=>x.coin===item.coin)||{};return {...base,...item};});
  }else{rows=JSON.parse(JSON.stringify(original));localStorage.setItem('meinDepotBinanceSeedVersion',DATA_VERSION);saveRows();}
 }catch(e){}
 updateCurrencyButton();render();refreshPrices();
