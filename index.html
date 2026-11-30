@@ -21,7 +21,7 @@ main{max-width:760px;margin:auto;padding:20px 15px 48px}.top{display:flex;align-
 <header class="top"><div><div class="brand">Persönliches Depot</div><div class="title">Binance</div></div><button class="currencyBtn" id="currencyToggle" type="button">USD · wechseln zu EUR</button></header>
 <section class="hero"><div class="muted">Gesamtwert deines Depots</div><div class="big" id="total">–</div><div class="sub" id="heroSub">Live-Bewertung mit CoinGecko-Kursen in USD</div>
 <div class="stats"><div class="stat"><small>Positionen</small><b id="positionCount">–</b></div><div class="stat"><small>Nachkaufhinweise</small><b id="buys">–</b></div><div class="stat"><small>Reduzieren</small><b id="sells">–</b></div></div></section>
-<div class="toolbar"><h2>Deine Coins</h2><div class="actions"><button class="btn" id="importData">Excel / JSON importieren</button><input id="importFile" type="file" accept=".xlsm,.xlsx,.json,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/json" hidden><button class="btn primary" id="refresh">Kurse aktualisieren</button><span id="saveStatus" class="muted" style="font-size:12px">Automatisches Speichern aktiv</span></div></div>
+<div class="toolbar"><h2>Deine Coins</h2><div class="actions"><button class="btn" id="importData">Excel / JSON importieren</button><input id="importFile" type="file" accept=".xlsm,.xlsx,.json,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/json" hidden><button class="btn" id="backupExport" type="button">Backup herunterladen</button><button class="btn" id="backupImport" type="button">Backup wiederherstellen</button><input id="backupFile" type="file" accept=".json,application/json" hidden><button class="btn primary" id="refresh">Kurse aktualisieren</button><span id="saveStatus" class="muted" style="font-size:12px">Automatisches Speichern aktiv</span></div></div>
 <section class="note" style="margin:10px 0">
  <b>Coin hinzufügen</b>
  <div class="actions" style="margin-top:9px">
@@ -41,7 +41,7 @@ main{max-width:760px;margin:auto;padding:20px 15px 48px}.top{display:flex;align-
 <div class="footer">Kursdaten: CoinGecko · Mein Depot · USD / EUR</div>
 </main>
 <script>
-const original = [{"coin":"BTC","id":"bitcoin","target":10000,"qty":0.17189552,"price":0},{"coin":"ETH","id":"ethereum","target":3000,"qty":1.41583722,"price":0},{"coin":"SOL","id":"solana","target":2000,"qty":21.62334501,"price":0},{"coin":"LINK","id":"chainlink","target":1500,"qty":117.26156885,"price":0},{"coin":"RUNE","id":"thorchain","target":1000,"qty":1188.06019393,"price":0},{"coin":"TAO","id":"bittensor","target":1000,"qty":8.00351017,"price":0},{"coin":"RENDER","id":"render-token","target":1000,"qty":792.37214735,"price":0},{"coin":"NEAR","id":"near","target":700,"qty":646.25708476,"price":0},{"coin":"TIA","id":"celestia","target":600,"qty":1723.06019393,"price":0},{"coin":"ADA","id":"cardano","target":600,"qty":3029.45014355,"price":0}];
+const original = [{"coin":"BTC","id":"bitcoin","target":0,"qty":0,"price":0},{"coin":"ETH","id":"ethereum","target":0,"qty":0,"price":0},{"coin":"SOL","id":"solana","target":0,"qty":0,"price":0},{"coin":"LINK","id":"chainlink","target":0,"qty":0,"price":0},{"coin":"RUNE","id":"thorchain","target":0,"qty":0,"price":0},{"coin":"TAO","id":"bittensor","target":0,"qty":0,"price":0},{"coin":"RENDER","id":"render-token","target":0,"qty":0,"price":0},{"coin":"NEAR","id":"near","target":0,"qty":0,"price":0},{"coin":"TIA","id":"celestia","target":0,"qty":0,"price":0},{"coin":"ADA","id":"cardano","target":0,"qty":0,"price":0}];
 let rows=JSON.parse(JSON.stringify(original));
 let lastUpdated=null,isRefreshing=false,currency='USD',usdPerEur=null;
 const money=n=>new Intl.NumberFormat('de-DE',{style:'currency',currency}).format(n);
@@ -155,13 +155,43 @@ document.getElementById('importFile').addEventListener('change',async event=>{
   rows=next;saveRows();render();setStatus('Bestände und Basisziele erfolgreich übernommen. Kurse werden aktualisiert …');refreshPrices();
  }catch(err){setStatus('Import fehlgeschlagen: '+err.message,true);}finally{event.target.value='';}
 });
+// Vollständige persönliche Datensicherung (alle Coins, Mengen, Ziele und Währung)
+document.getElementById('backupExport').addEventListener('click',()=>{
+ try{
+  const backup={format:'mein-depot-backup',version:1,createdAt:new Date().toISOString(),currency,positions:rows};
+  const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='Mein_Depot_Backup_'+new Date().toISOString().slice(0,10)+'.json';
+  document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+  setStatus('Backup wurde erstellt und heruntergeladen. Bitte sicher in OneDrive oder Google Drive ablegen.');
+ }catch(err){setStatus('Backup konnte nicht erstellt werden: '+err.message,true);}
+});
+document.getElementById('backupImport').addEventListener('click',()=>document.getElementById('backupFile').click());
+document.getElementById('backupFile').addEventListener('change',async event=>{
+ const file=event.target.files&&event.target.files[0];if(!file)return;
+ try{
+  const backup=JSON.parse(await file.text());
+  if(backup.format!=='mein-depot-backup'||backup.version!==1||!Array.isArray(backup.positions))throw new Error('Das ist keine gültige Depot-Sicherungsdatei.');
+  if(!backup.positions.every(r=>r&&typeof r.coin==='string'&&/^[A-Z0-9]{2,12}$/.test(r.coin)&&typeof r.id==='string'&&/^[a-z0-9-]+$/.test(r.id)&&Number.isFinite(Number(r.qty))&&Number(r.qty)>=0&&Number.isFinite(Number(r.target))&&Number(r.target)>=0))throw new Error('Die Sicherungsdatei enthält ungültige Coin-Daten.');
+  const coins=backup.positions.map(r=>r.coin),ids=backup.positions.map(r=>r.id);
+  if(new Set(coins).size!==coins.length||new Set(ids).size!==ids.length)throw new Error('Die Sicherungsdatei enthält doppelte Coins oder CoinGecko-IDs.');
+  if(!confirm('Die aktuelle Coin-Liste wird durch die Sicherung ersetzt. Möchtest du fortfahren?'))return;
+  rows=backup.positions.map(r=>({...r,qty:Number(r.qty),target:Number(r.target)}));
+  if(backup.currency==='EUR'||backup.currency==='USD')currency=backup.currency;
+  saveRows();try{localStorage.setItem('meinDepotCurrency',currency);}catch(e){}
+  updateCurrencyButton();render();setStatus('Depot aus der Sicherung wiederhergestellt. Kurse werden aktualisiert …');refreshPrices();
+ }catch(err){setStatus('Wiederherstellung fehlgeschlagen: '+err.message,true);}
+ finally{event.target.value='';}
+});
+
 document.getElementById('refresh').onclick=refreshPrices;
 const DATA_VERSION='excel-bestand-2026-11-26';
 try{
  const saved=localStorage.getItem('meinDepotBinance'),savedVersion=localStorage.getItem('meinDepotBinanceSeedVersion');
  const savedCurrency=localStorage.getItem('meinDepotCurrency');if(savedCurrency==='EUR'||savedCurrency==='USD')currency=savedCurrency;
- if(saved&&savedVersion===DATA_VERSION){
-  const old=JSON.parse(saved);rows=old.map(item=>{const base=original.find(x=>x.coin===item.coin)||{};return {...base,...item};});
+ if(saved){
+  const old=JSON.parse(saved);if(Array.isArray(old))rows=old.map(item=>{const base=original.find(x=>x.coin===item.coin)||{};return {...base,...item};});
+  else throw new Error('Gespeicherte Depotdaten sind ungültig.');
  }else{rows=JSON.parse(JSON.stringify(original));localStorage.setItem('meinDepotBinanceSeedVersion',DATA_VERSION);saveRows();}
 }catch(e){}
 updateCurrencyButton();render();refreshPrices();
