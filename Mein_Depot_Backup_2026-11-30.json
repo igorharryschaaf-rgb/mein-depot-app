@@ -1,0 +1,98 @@
+{
+  "format": "mein-depot-backup",
+  "version": 1,
+  "createdAt": "2026-11-30T10:33:28.922Z",
+  "currency": "USD",
+  "positions": [
+    {
+      "coin": "BTC",
+      "id": "bitcoin",
+      "target": 10000,
+      "qty": 0.17189552,
+      "price": 54650,
+      "priceEUR": 54650,
+      "priceUSD": 59587
+    },
+    {
+      "coin": "ETH",
+      "id": "ethereum",
+      "target": 3000,
+      "qty": 1.41583722,
+      "price": 1523.47,
+      "priceEUR": 1523.47,
+      "priceUSD": 1661.1
+    },
+    {
+      "coin": "SOL",
+      "id": "solana",
+      "target": 2000,
+      "qty": 21.62334501,
+      "price": 65.59,
+      "priceEUR": 65.59,
+      "priceUSD": 71.51
+    },
+    {
+      "coin": "LINK",
+      "id": "chainlink",
+      "target": 1500,
+      "qty": 117.2615689,
+      "price": 8.33,
+      "priceEUR": 8.33,
+      "priceUSD": 9.08
+    },
+    {
+      "coin": "RUNE",
+      "id": "thorchain",
+      "target": 1000,
+      "qty": 1188.060194,
+      "price": 0.518664,
+      "priceEUR": 0.518664,
+      "priceUSD": 0.565521
+    },
+    {
+      "coin": "TAO",
+      "id": "bittensor",
+      "target": 1000,
+      "qty": 8.00351017,
+      "price": 168.82,
+      "priceEUR": 168.82,
+      "priceUSD": 184.07
+    },
+    {
+      "coin": "RENDER",
+      "id": "render-token",
+      "target": 1000,
+      "qty": 792.3721474,
+      "price": 1.18,
+      "priceEUR": 1.18,
+      "priceUSD": 1.29
+    },
+    {
+      "coin": "NEAR",
+      "id": "near",
+      "target": 700,
+      "qty": 646.2570848,
+      "price": 2.76,
+      "priceEUR": 2.76,
+      "priceUSD": 3.01
+    },
+    {
+      "coin": "TIA",
+      "id": "celestia",
+      "target": 600,
+      "qty": 1723.060194,
+      "price": 0.303032,
+      "priceEUR": 0.303032,
+      "priceUSD": 0.330408
+    },
+    {
+      "coin": "ADA",
+      "id": "cardano",
+      "target": 600,
+      "qty": 3029.450144,
+      "price": 0.13273,
+      "priceEUR": 0.13273,
+      "priceUSD": 0.14472
+    }
+  ]
+}
